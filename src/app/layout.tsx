@@ -3,6 +3,7 @@ import { Inter, Playfair_Display, Crimson_Text } from 'next/font/google';
 import { AuthProvider } from '@/contexts/AuthContext';
 import StatusBar from '@/components/StatusBar';
 import Footer from '@/components/Footer';
+import Script from 'next/script';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -36,6 +37,8 @@ export default function RootLayout({
           {children}
           <Footer />
         </AuthProvider>
+        {/* Cookieless analytics (github.com/robennals/analytics): no cookies, no ids kept across visits. */}
+        <Script src="https://a.ennals.org/a.js" data-site="slowpost" strategy="afterInteractive" />
       </body>
     </html>
   );
