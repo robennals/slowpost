@@ -1,6 +1,10 @@
 import { ApiError, success, type Handler, type RequestLike } from '@/server/api/types';
 import { getHandlerDeps } from '@/server/api/context';
-import { isSkipPinMode } from '@/server/api/utils';
+import { isProduction, isSkipPinMode } from '@/server/api/utils';
+import { enforcePinRequestLimits } from '@/server/auth/pinRequestLimits';
+
+// Exactly one address: the email service would accept a comma-separated list.
+const SINGLE_EMAIL_PATTERN = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
 
 function headerValue(headers: RequestLike['headers'], name: string): string | undefined {
   if (!headers) return undefined;
@@ -30,14 +34,17 @@ export const requestPinHandler: Handler<{ email?: string }> = async (req, { body
   if (!email) {
     throw new ApiError(400, 'Email is required');
   }
+  if (typeof email !== 'string' || !SINGLE_EMAIL_PATTERN.test(email)) {
+    throw new ApiError(400, 'Please enter a valid email address');
+  }
 
   console.log(`[requestPinHandler] PIN requested for ${email}`);
-  const { authService, mailer } = getHandlerDeps();
-  const { pin, requiresSignup } = await authService.requestPin(email);
+  const { authService, db, mailer } = getHandlerDeps();
 
   const hostHeader = headerValue(req.headers, 'host') ?? headerValue(req.headers, 'x-forwarded-host');
   const forwardedFor = headerValue(req.headers, 'x-forwarded-for');
-  const isLocalRequest = isLocalHost(hostHeader) || isLocalForwarded(forwardedFor);
+  // Never trust these headers in production: a local request gets the PIN in the response.
+  const isLocalRequest = !isProduction() && (isLocalHost(hostHeader) || isLocalForwarded(forwardedFor));
   const shouldExposePin = isSkipPinMode() || isLocalRequest || !mailer;
 
   console.log(`[requestPinHandler] Environment check:`, {
@@ -46,6 +53,12 @@ export const requestPinHandler: Handler<{ email?: string }> = async (req, { body
     isLocalRequest,
     shouldExposePin,
   });
+
+  if (!shouldExposePin) {
+    await enforcePinRequestLimits(db, email, forwardedFor?.split(',')[0].trim());
+  }
+
+  const { pin, requiresSignup } = await authService.requestPin(email);
 
   if (shouldExposePin) {
     console.log(`PIN for ${email}: ${pin}`);

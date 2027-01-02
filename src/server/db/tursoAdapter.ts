@@ -130,6 +130,31 @@ export class TursoAdapter implements DbAdapter {
     }));
   }
 
+  async incrementCounter(key: string, expiresAt: Date): Promise<number> {
+    const client = await this.client();
+    await client.execute({
+      sql: `DELETE FROM documents
+            WHERE collection = 'counters' AND json_extract(data, '$.expiresAt') <= ?1`,
+      args: [Date.now()],
+    });
+    const result = await client.execute({
+      sql: `INSERT INTO documents (collection, key, data)
+            VALUES ('counters', ?1, json_object('count', 1, 'expiresAt', ?2))
+            ON CONFLICT (collection, key) DO UPDATE
+              SET data = json_set(data, '$.count', json_extract(data, '$.count') + 1)
+            RETURNING json_extract(data, '$.count') AS count`,
+      args: [key, expiresAt.getTime()],
+    });
+    return Number(result.rows[0].count);
+  }
+
+  async resetCounter(key: string): Promise<void> {
+    await (await this.client()).execute({
+      sql: `DELETE FROM documents WHERE collection = 'counters' AND key = ?1`,
+      args: [key],
+    });
+  }
+
   async ensureSchema(): Promise<void> {
     await (await this.client()).batch([
       {

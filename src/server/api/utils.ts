@@ -2,6 +2,9 @@ import type { CookieAction } from './types';
 
 export const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
+export const INVALID_PIN_MESSAGE =
+  'Invalid or expired PIN. After several wrong guesses, you need to reload the page and request a new PIN.';
+
 export function isProduction(): boolean {
   return process.env.NODE_ENV === 'production';
 }

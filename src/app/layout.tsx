@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import { BotIdClient } from 'botid/client';
 import { Inter, Playfair_Display, Crimson_Text } from 'next/font/google';
 import { AuthProvider } from '@/contexts/AuthContext';
 import StatusBar from '@/components/StatusBar';
 import Footer from '@/components/Footer';
+import { BOT_PROTECTED_ROUTES } from '@/shared/botProtectedRoutes';
 import Script from 'next/script';
 import './globals.css';
 
@@ -31,6 +33,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
+      <head>
+        <BotIdClient protect={BOT_PROTECTED_ROUTES} />
+      </head>
       <body className={`${inter.className} ${playfair.variable} ${crimson.variable}`}>
         <AuthProvider>
           <StatusBar />

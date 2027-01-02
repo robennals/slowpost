@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Handler } from './types';
 import { ApiError, type CookieAction } from './types';
+import { rejectBots } from './botCheck';
 import { executeHandler } from './runHandler';
 
 export const runtime = 'nodejs';
@@ -11,6 +12,8 @@ type RouteContext = { params: RouteParams };
 
 type RouteOptions = {
   requireAuth?: boolean;
+  /** Also list the route in `BOT_PROTECTED_ROUTES`. */
+  blockBots?: boolean;
 };
 
 function normaliseParams(params: RouteParams): Record<string, string> {
@@ -92,6 +95,10 @@ export function createRouteHandler<
     });
 
     try {
+      if (options.blockBots) {
+        await rejectBots();
+      }
+
       const body = (await parseBody(request)) as TBody | undefined;
       const cookies = Object.fromEntries(request.cookies.getAll().map((cookie) => [cookie.name, cookie.value]));
       const params = normaliseParams(context.params ?? {}) as TParams;

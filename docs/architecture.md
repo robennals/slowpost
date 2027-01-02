@@ -593,8 +593,13 @@ Next.js App Router provides fast hot reload:
 - Group names restricted to URL-safe characters
 - SQL injection prevented by parameterized queries
 
-### Rate Limiting
-- (Not yet implemented - see improvement-opportunities.md)
+### Login Abuse Protection
+Anyone can type any email address into the login form, so `POST /api/auth/request-pin` is protected in three ways:
+- **Bot check:** Vercel BotID rejects bots (`src/server/api/botCheck.ts`). To protect another route, set `blockBots: true` on its `createRouteHandler` call and add it to `BOT_PROTECTED_ROUTES`. If BotID itself fails, requests are let through. In development everyone counts as human.
+- **Request limits:** `src/server/auth/pinRequestLimits.ts` limits PIN emails per address, per IP address, and in total to addresses slowpost has never seen. These don't apply when the PIN is returned in the response instead of emailed (development).
+- **Guess limit:** a PIN stops working after 5 wrong guesses (`AuthService.verifyPin`).
+
+Other endpoints are not rate limited (see improvement-opportunities.md).
 
 ### Secrets Management
 - All secrets in environment variables

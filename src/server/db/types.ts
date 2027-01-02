@@ -8,6 +8,12 @@ export interface DbAdapter {
   deleteLink(collection: string, parentKey: string, childKey: string): Promise<void>;
   updateLink<T>(collection: string, parentKey: string, childKey: string, update: Partial<T>): Promise<void>;
   getAllDocuments<T>(collection: string): Promise<Array<{ key: string; data: T }>>;
+  /**
+   * Atomically adds one to a counter and returns the new count. A counter that
+   * doesn't exist or has expired starts again from zero, with the given expiry.
+   */
+  incrementCounter(key: string, expiresAt: Date): Promise<number>;
+  resetCounter(key: string): Promise<void>;
   getUserGroupsWithMembership(username: string, viewerUsername: string | null): Promise<Array<{ group: any; membership: any; viewerMembership: any | null }>>;
   getGroupMembersWithProfiles(groupName: string): Promise<Array<{ membership: any; profile: any }>>;
   getSubscriptionsWithProfiles(username: string): Promise<Array<{ subscription: any; profile: any }>>;

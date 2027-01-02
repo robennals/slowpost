@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { AuthService } from '../../../src/server/auth/auth';
+import { AuthService, MAX_WRONG_PIN_GUESSES } from '../../../src/server/auth/auth';
 import { MockDbAdapter } from '../helpers/mockDbAdapter';
 
 describe('AuthService', () => {
@@ -48,6 +48,38 @@ describe('AuthService', () => {
     });
 
     await expect(service.verifyPin(email, pin)).resolves.toBe(false);
+  });
+
+  describe('wrong PIN guesses', () => {
+    const email = 'target@example.com';
+    const wrongPin = '000000'; // Real PINs start at 100000
+
+    it('cancels a PIN after too many, until a new one is requested', async () => {
+      const { pin } = await service.requestPin(email);
+      for (let guess = 0; guess < MAX_WRONG_PIN_GUESSES; guess++) {
+        expect(await service.verifyPin(email, wrongPin)).toBe(false);
+      }
+      expect(await service.verifyPin(email, pin)).toBe(false);
+
+      await new Promise((resolve) => setTimeout(resolve, 5)); // The new PIN needs a later expiry
+      const { pin: newPin } = await service.requestPin(email);
+      expect(await service.verifyPin(email, newPin)).toBe(true);
+    });
+
+    it('accepts the right PIN on the last allowed guess', async () => {
+      const { pin } = await service.requestPin(email);
+      for (let guess = 1; guess < MAX_WRONG_PIN_GUESSES; guess++) {
+        await service.verifyPin(email, wrongPin);
+      }
+      expect(await service.verifyPin(email, pin)).toBe(true);
+    });
+
+    it('does not count correct guesses', async () => {
+      const { pin } = await service.requestPin(email);
+      for (let guess = 0; guess <= MAX_WRONG_PIN_GUESSES; guess++) {
+        expect(await service.verifyPin(email, pin)).toBe(true);
+      }
+    });
   });
 
   it('allows skipping PIN validation when configured', async () => {
