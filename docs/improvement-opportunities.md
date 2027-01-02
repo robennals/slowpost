@@ -929,7 +929,7 @@ if (process.env.NODE_ENV === 'development') {
 
 ### 1. Rate Limiting
 
-**Missing:** No rate limiting on API endpoints.
+**Missing:** Only PIN requests and PIN guesses are limited (see "Login Abuse Protection" in `architecture.md`). Other endpoints have no rate limiting.
 
 **Opportunity:**
 

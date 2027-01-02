@@ -111,6 +111,17 @@ CREATE TABLE links (
 
 **Special case:** When someone is added as a subscriber by email before creating an account, an auth record is created with `hasAccount: false`.
 
+#### counters
+**Key:** What is being counted, e.g. `pin-request:email-hour:ann@example.com`
+**Purpose:** Limits on PIN requests and PIN guesses
+**Data:**
+```typescript
+{
+  count: number;
+  expiresAt: number;  // Milliseconds since 1970. Expired counters are deleted on the next count.
+}
+```
+
 #### profiles
 **Key:** Username
 **Purpose:** Public user profile data
@@ -224,6 +235,10 @@ interface DbAdapter {
   addDocument<T>(collection: string, key: string, data: T): Promise<void>;
   updateDocument<T>(collection: string, key: string, update: Partial<T>): Promise<void>;
   getAllDocuments<T>(collection: string): Promise<Array<{ key: string; data: T }>>;
+
+  // Counters
+  incrementCounter(key: string, expiresAt: Date): Promise<number>;
+  resetCounter(key: string): Promise<void>;
 
   // Link operations
   getChildLinks<T>(collection: string, parentKey: string): Promise<T[]>;

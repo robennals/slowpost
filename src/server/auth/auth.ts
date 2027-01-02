@@ -22,6 +22,7 @@ export interface UserProfile {
 }
 
 const PIN_EXPIRY_MS = 15 * 60 * 1000; // 15 minutes
+export const MAX_WRONG_PIN_GUESSES = 5;
 const SESSION_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 export class AuthService {
@@ -31,7 +32,7 @@ export class AuthService {
   ) {}
 
   private generatePin(): string {
-    return Math.floor(100000 + Math.random() * 900000).toString();
+    return crypto.randomInt(100000, 1000000).toString();
   }
 
   private generateToken(): string {
@@ -72,12 +73,21 @@ export class AuthService {
     }
 
     const authData = await this.db.getDocument<AuthData>('auth', email);
-    if (!authData) return false;
+    if (!authData?.pin) return false;
 
     const now = new Date();
     const expiresAt = new Date(authData.pinExpiresAt);
+    if (now >= expiresAt) return false;
 
-    return authData.pin === pin && now < expiresAt;
+    // Count the guess before checking it, so that guesses sent at the same time
+    // can't all get in under the limit.
+    const guessCounter = `pin-guess:${email}:${authData.pinExpiresAt}`;
+    const guesses = await this.db.incrementCounter(guessCounter, expiresAt);
+    if (guesses > MAX_WRONG_PIN_GUESSES || authData.pin !== pin) return false;
+
+    // Only wrong guesses count. Signup re-sends a correct PIN if the username was taken.
+    await this.db.resetCounter(guessCounter);
+    return true;
   }
 
   async createSession(email: string): Promise<AuthSession> {

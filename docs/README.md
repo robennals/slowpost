@@ -382,7 +382,7 @@ const user = requireUser(ctx);
 - Keep handlers focused and fast
 - Validate inputs early (fail fast)
 - Use streaming for large responses (future improvement)
-- Add rate limiting for public endpoints (see `improvement-opportunities.md`)
+- Add rate limiting for public endpoints (see "Login Abuse Protection" in `architecture.md`)
 
 ## Security Best Practices
 

@@ -3,4 +3,4 @@ import { requestPinHandler } from './handler';
 
 export const runtime = 'nodejs';
 
-export const POST = createRouteHandler(requestPinHandler);
+export const POST = createRouteHandler(requestPinHandler, { blockBots: true });

@@ -1,5 +1,5 @@
 import { ApiError, success, type Handler } from '@/server/api/types';
-import { authCookie } from '@/server/api/utils';
+import { authCookie, INVALID_PIN_MESSAGE } from '@/server/api/utils';
 import { getHandlerDeps } from '@/server/api/context';
 
 export const signupHandler: Handler<{
@@ -17,7 +17,7 @@ export const signupHandler: Handler<{
 
   const valid = await authService.verifyPin(email, pin);
   if (!valid) {
-    throw new ApiError(401, 'Invalid or expired PIN');
+    throw new ApiError(401, INVALID_PIN_MESSAGE);
   }
 
   try {

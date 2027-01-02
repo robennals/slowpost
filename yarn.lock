@@ -2643,6 +2643,11 @@ bidi-js@^1.0.3:
   dependencies:
     require-from-string "^2.0.2"
 
+botid@^1.5.17:
+  version "1.5.17"
+  resolved "https://registry.yarnpkg.com/botid/-/botid-1.5.17.tgz#d0db8c6182c7b88132b74e83ff9a2f275d0e8dff"
+  integrity sha512-XvSYmBfGeXMTAeExtSjypT+K1pE2WPyqaJ8U4XsuXfhGwt9YT0xbbuvWYO8JUkB8VVyKkhNFzxxXpJfIuYlDKA==
+
 brace-expansion@^1.1.7:
   version "1.1.12"
   resolved "https://registry.yarnpkg.com/brace-expansion/-/brace-expansion-1.1.12.tgz#ab9b454466e5a8cc3a187beaad580412a9c5b843"

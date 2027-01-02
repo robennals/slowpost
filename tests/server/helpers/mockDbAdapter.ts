@@ -91,6 +91,21 @@ export class MockDbAdapter implements DbAdapter {
     return Array.from(col.entries()).map(([key, value]) => ({ key, data: this.clone(value) }));
   }
 
+  async incrementCounter(key: string, expiresAt: Date): Promise<number> {
+    const counters = this.ensureCollection('counters');
+    const existing = counters.get(key);
+    const isLive = existing && existing.expiresAt > Date.now();
+    const counter = isLive
+      ? { ...existing, count: existing.count + 1 }
+      : { count: 1, expiresAt: expiresAt.getTime() };
+    counters.set(key, counter);
+    return counter.count;
+  }
+
+  async resetCounter(key: string): Promise<void> {
+    this.ensureCollection('counters').delete(key);
+  }
+
   async getUserGroupsWithMembership(
     username: string,
     viewerUsername: string | null
